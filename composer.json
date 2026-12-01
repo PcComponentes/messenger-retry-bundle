@@ -23,14 +23,14 @@
     }
   },
   "require": {
-    "php": "^8.0",
+    "php": "^8.3",
     "pccomponentes/ddd": "^4.0",
     "symfony/framework-bundle": "^6.0 || ^7.0",
     "symfony/messenger": "^6.0 || ^7.0"
   },
   "require-dev": {
     "dg/bypass-finals": "^1.4",
-    "pccomponentes/coding-standard": "^2.0",
+    "pccomponentes/coding-standard": "^3.3.5",
     "phpunit/phpunit": "^9.5"
   },
   "config": {
