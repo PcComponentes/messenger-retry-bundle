@@ -1,5 +1,3 @@
-version: '3.7'
-
 services:
   php:
     environment:
@@ -7,4 +5,3 @@ services:
     build: .
     volumes:
       - .:/var/app
-      - ~/.composer:/.composer
