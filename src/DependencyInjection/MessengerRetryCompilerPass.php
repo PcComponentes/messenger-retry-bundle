@@ -11,7 +11,7 @@ use Symfony\Component\DependencyInjection\Reference;
 
 final class MessengerRetryCompilerPass implements CompilerPassInterface
 {
-    public const TAG_NAME = 'pccomponentes.messenger_retry.configuration';
+    public const string TAG_NAME = 'pccomponentes.messenger_retry.configuration';
 
     public function process(ContainerBuilder $container): void
     {

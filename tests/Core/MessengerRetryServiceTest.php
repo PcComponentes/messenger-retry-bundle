@@ -4,103 +4,44 @@ declare(strict_types=1);
 namespace PcComponentes\MessengerRetryBundle\Tests\Core;
 
 use PcComponentes\Ddd\Application\Command;
-use PcComponentes\MessengerRetryBundle\Core\MessengerRetryConfiguration;
 use PcComponentes\MessengerRetryBundle\Core\MessengerRetryService;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Messenger\Envelope;
 
-class MessengerRetryServiceTest extends TestCase
+final class MessengerRetryServiceTest extends TestCase
 {
-    private MockObject $configurationMock;
-    private MessengerRetryService $messengerRetryService;
-
-    /** @test */
-    public function given_parameters_when_build_service_then_return_an_instance_of_the_service()
-    {
-        $service = MessengerRetryServiceGenerator::execute();
-
-        self::assertInstanceOf(MessengerRetryService::class, $service);
-    }
-
-    /** @test */
-    public function given_an_invalid_message_when_checked_for_retryable_then_returns_false()
-    {
-        $this->configurationMock
-            ->expects(self::once())
-            ->method('isValidMessage')
-            ->willReturn(false);
-
-        $envelope = new Envelope(
-            self::createMock(Command::class),
-        );
-
-        self::assertEquals(false, $this->messengerRetryService->isRetryable($envelope));
-    }
-
-    /** @test */
-    public function given_an_valid_message_when_checked_for_retryable_then_config_method_is_called_and_returns_true()
-    {
-        $this->configurationMock
-            ->expects(self::once())
-            ->method('isValidMessage')
-            ->willReturn(true);
-
-        $this->configurationMock
-            ->expects(self::once())
-            ->method('isRetryable')
-            ->willReturn(true);
-
-        $envelope = new Envelope(
-            self::createMock(Command::class),
-        );
-
-        self::assertEquals(true, $this->messengerRetryService->isRetryable($envelope));
-    }
-
-    /** @test */
-    public function given_an_valid_message_when_get_waiting_time_is_called_then_returns_zero()
-    {
-        $this->configurationMock
-            ->expects(self::once())
-            ->method('isValidMessage')
-            ->willReturn(false);
-
-        $envelope = new Envelope(
-            self::createMock(Command::class),
-        );
-
-        self::assertEquals(0, $this->messengerRetryService->getWaitingTime($envelope));
-    }
-
-    /** @test */
-    public function given_an_valid_message_when_get_waiting_time_is_called_then_calls_back_the_configurator()
-    {
-        $waitingTime = \rand(1, 9999);
-
-        $this->configurationMock
-            ->expects(self::once())
-            ->method('isValidMessage')
-            ->willReturn(true);
-
-        $this->configurationMock
-            ->expects(self::once())
-            ->method('getWaitingTime')
-            ->willReturn($waitingTime);
-
-        $envelope = new Envelope(
-            self::createMock(Command::class),
-        );
-
-        self::assertEquals($waitingTime, $this->messengerRetryService->getWaitingTime($envelope));
-    }
+    private MessengerRetryService $service;
 
     protected function setUp(): void
     {
-        parent::setUp();
+        $this->service = MessengerRetryServiceGenerator::execute([
+            MessengerRetryConfigurationGenerator::execute(msgTypes: [Command::class => true]),
+        ]);
+    }
 
-        $this->configurationMock = self::createMock(MessengerRetryConfiguration::class);
+    #[Test]
+    public function given_an_unconfigured_message_when_checked_for_retryable_then_returns_false(): void
+    {
+        self::assertFalse($this->service->isRetryable(new Envelope(new \stdClass())));
+    }
 
-        $this->messengerRetryService = MessengerRetryServiceGenerator::execute([$this->configurationMock]);
+    #[Test]
+    public function given_a_configured_message_when_checked_for_retryable_then_uses_its_policy(): void
+    {
+        self::assertTrue($this->service->isRetryable(new Envelope($this->createStub(Command::class))));
+    }
+
+    #[Test]
+    public function given_an_unconfigured_message_when_getting_waiting_time_then_returns_zero(): void
+    {
+        self::assertSame(0, $this->service->getWaitingTime(new Envelope(new \stdClass())));
+    }
+
+    #[Test]
+    public function given_a_configured_message_when_getting_waiting_time_then_uses_its_policy(): void
+    {
+        $envelope = new Envelope($this->createStub(Command::class), [RedeliveryStampGenerator::execute(1)]);
+        self::assertSame(60000, $this->service->getWaitingTime($envelope));
     }
 }

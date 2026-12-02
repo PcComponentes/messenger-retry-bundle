@@ -8,11 +8,8 @@ use Symfony\Component\Messenger\Retry\RetryStrategyInterface;
 
 final class MessengerRetryService implements RetryStrategyInterface
 {
-    private array $retryConfigurations;
-
-    public function __construct(array $retryConfigurations)
+    public function __construct(private array $retryConfigurations)
     {
-        $this->retryConfigurations = $retryConfigurations;
     }
 
     public function isRetryable(Envelope $message, ?\Throwable $throwable = null): bool
